@@ -27,12 +27,6 @@ Predict geomagnetic storms (Kp index, 3 to 24 hours ahead) from NASA OMNI hourly
 
 ## Session 1: data and exploration
 
-- Density is missing mostly during ..., so I should not ...
-- When Bz is southward and the wind is faster, ...
-- The year with most storm hours was ..., not ..., because ...
-- One thing that surprised me: ...
-
-- Did: data check, storm plots, forecast table, baselines, LightGBM, SHAP, F10.7 test, final test on 2020-2025
-- Learned: accuracy misleads for rare storms; show precision beside TSS; a much-used input is not always useful
-- Result: Kp error 17-20% below persistence; storm warnings useful at 3-6 h, weak at 24 h
-- Next: plot the May 2024 storm forecast, then the LaTeX report
+- Density is missing mostly during the Halloween storms of October 2003, probably because strong particles from the Sun disturbed the instrument. I should not delete these rows, because the model would lose part of the rare extreme storms.
+- When Bz points south, storms become more common as the wind gets faster. For Bz between -10 and -5 nT, storms happen in 89% of hours above 700 km/s. Since E = -V x Bz, faster wind brings in more energy.
+- The year with the most storm hours was 2003, not 2001, the year of highest solar activity. The wind was much faster in 2003. After solar maximum, large coronal holes often send fast wind towards Earth, and the October 2003 eruptions added more storms.
