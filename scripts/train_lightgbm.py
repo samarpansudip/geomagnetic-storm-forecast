@@ -79,6 +79,7 @@ for h in HORIZONS:
     model = lgb.LGBMClassifier(**SETTINGS)
     model.fit(X[fit], storm[fit], eval_X=X[tune], eval_y=storm[tune],
               callbacks=[lgb.early_stopping(100, verbose=False)])
+    model.booster_.save_model(f"models/storm_{h}h.txt")
     chance_tune = model.predict_proba(X[tune])[:, 1]
     chance_valid = model.predict_proba(X[valid])[:, 1]
 
