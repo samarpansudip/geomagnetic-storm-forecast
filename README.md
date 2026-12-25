@@ -2,7 +2,7 @@
 
 Predicting geomagnetic storms on Earth from solar wind measurements, using NASA OMNI data and machine learning.
 
-> Work in progress. This README grows as each phase is finished.
+> Finished in December 2026: data, models, final test on 2020-2025 and a short report.
 
 ## Why this project
 
