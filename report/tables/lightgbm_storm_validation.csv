@@ -1,0 +1,13 @@
+hours_ahead,model,limit,alarms,precision,recall,F1,TSS
+3,persistence,,511,0.378,0.378,0.378,0.355
+3,LightGBM (best TSS),0.03,2424,0.185,0.877,0.305,0.736
+3,LightGBM (best F1),0.26,482,0.49,0.462,0.475,0.444
+6,persistence,,511,0.313,0.313,0.313,0.288
+6,LightGBM (best TSS),0.02,4022,0.111,0.877,0.198,0.623
+6,LightGBM (best F1),0.24,397,0.423,0.329,0.37,0.313
+12,persistence,,511,0.205,0.205,0.205,0.177
+12,LightGBM (best TSS),0.04,2975,0.119,0.693,0.203,0.507
+12,LightGBM (best F1),0.17,378,0.302,0.223,0.256,0.204
+24,persistence,,511,0.121,0.121,0.121,0.089
+24,LightGBM (best TSS),0.05,2290,0.101,0.452,0.165,0.306
+24,LightGBM (best F1),0.09,882,0.145,0.25,0.184,0.197

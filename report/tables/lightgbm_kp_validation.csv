@@ -1,0 +1,9 @@
+hours_ahead,model,MAE,RMSE
+3,persistence,0.808,1.065
+3,LightGBM,0.651,0.841
+6,persistence,0.887,1.173
+6,LightGBM,0.712,0.93
+12,persistence,0.999,1.325
+12,LightGBM,0.798,1.042
+24,persistence,1.116,1.491
+24,LightGBM,0.887,1.149
