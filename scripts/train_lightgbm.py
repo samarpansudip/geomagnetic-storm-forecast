@@ -53,23 +53,25 @@ def best_limit(true_storm, probability, name):
     return limits[int(np.argmax(scores))]
 
 
-kp_rows, storm_rows = [], []
+kp_rows, storm_rows, limit_rows = [], [], []
 chances = table.loc[tune | valid, ["split", "kp_known"]].copy()
 for h in HORIZONS:
     # Keep only the 27-day input that belongs to this forecast time.
-    # F10.7 is left out: it did not help the storm models (compare_f107.py).
-    other = [f"kp_27d_before_{x}h" for x in HORIZONS if x != h] + ["f107_yesterday"]
-    X = features.drop(columns=other)
+    # F10.7 helps the Kp model but not the storm model (compare_f107.py).
+    other = [f"kp_27d_before_{x}h" for x in HORIZONS if x != h]
+    X_kp = features.drop(columns=other)
+    X_storm = X_kp.drop(columns="f107_yesterday")
     kp = table[f"kp_in_{h}h"]
     storm = table[f"storm_in_{h}h"]
 
     # Model 1: how large will Kp be?
     model = lgb.LGBMRegressor(**SETTINGS)
-    model.fit(X[fit], kp[fit], eval_X=X[tune], eval_y=kp[tune],
+    model.fit(X_kp[fit], kp[fit], eval_X=X_kp[tune], eval_y=kp[tune],
               callbacks=[lgb.early_stopping(100, verbose=False)])
+    model.booster_.save_model(f"models/kp_{h}h.txt")
     forecasts = {
         "persistence": table.loc[valid, "kp_known"],
-        "LightGBM": model.predict(X[valid]),
+        "LightGBM": model.predict(X_kp[valid]),
     }
     for name, forecast in forecasts.items():
         error = forecast - kp[valid]
@@ -78,11 +80,11 @@ for h in HORIZONS:
 
     # Model 2: how likely is a storm?
     model = lgb.LGBMClassifier(**SETTINGS)
-    model.fit(X[fit], storm[fit], eval_X=X[tune], eval_y=storm[tune],
+    model.fit(X_storm[fit], storm[fit], eval_X=X_storm[tune], eval_y=storm[tune],
               callbacks=[lgb.early_stopping(100, verbose=False)])
     model.booster_.save_model(f"models/storm_{h}h.txt")
-    chance_tune = model.predict_proba(X[tune])[:, 1]
-    chance_valid = model.predict_proba(X[valid])[:, 1]
+    chance_tune = model.predict_proba(X_storm[tune])[:, 1]
+    chance_valid = model.predict_proba(X_storm[valid])[:, 1]
 
     # Save the storm chances, so other scripts can score them in new ways
     chances.loc[tune, f"chance_{h}h"] = chance_tune
@@ -94,6 +96,7 @@ for h in HORIZONS:
                        **storm_scores(storm[valid], persistence)})
     for name in ["TSS", "F1"]:
         limit = best_limit(storm[tune], chance_tune, name)
+        limit_rows.append({"hours_ahead": h, "name": name, "limit": limit})
         storm_rows.append({"hours_ahead": h, "model": f"LightGBM (best {name})", "limit": limit,
                            **storm_scores(storm[valid], chance_valid >= limit)})
 
@@ -108,3 +111,4 @@ Path("report/tables").mkdir(parents=True, exist_ok=True)
 kp_results.to_csv("report/tables/lightgbm_kp_validation.csv", index=False)
 storm_results.to_csv("report/tables/lightgbm_storm_validation.csv", index=False)
 chances.to_csv("data/processed/storm_chances.csv")
+pd.DataFrame(limit_rows).to_csv("report/tables/alarm_limits.csv", index=False)

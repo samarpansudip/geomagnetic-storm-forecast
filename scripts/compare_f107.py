@@ -1,4 +1,4 @@
-"""Does F10.7 really help? Train each storm model with and without it."""
+"""Does F10.7 really help? Train each model with and without it."""
 
 import lightgbm as lgb
 import numpy as np
@@ -26,13 +26,14 @@ month_number = (times.year - 2015) * 12 + times.month - 1
 rows_of_month = [np.flatnonzero(month_number == m) for m in range(60)]
 rng = np.random.default_rng(42)
 
-rows = []
+rows, kp_rows = [], []
 for h in HORIZONS:
     storm = table[f"storm_in_{h}h"]
     truth = storm[valid].to_numpy()
+    kp = table[f"kp_in_{h}h"]
     other = [f"kp_27d_before_{x}h" for x in HORIZONS if x != h]
 
-    chance = {}
+    chance, kp_error = {}, {}
     for name, drop in [("with", other), ("without", other + ["f107_yesterday"])]:
         X = features.drop(columns=drop)
         model = lgb.LGBMClassifier(**SETTINGS)
@@ -40,13 +41,20 @@ for h in HORIZONS:
                   callbacks=[lgb.early_stopping(100, verbose=False)])
         chance[name] = model.predict_proba(X[valid])[:, 1]
 
+        # The same test for the model that forecasts the Kp value
+        model = lgb.LGBMRegressor(**SETTINGS)
+        model.fit(X[fit], kp[fit], eval_X=X[tune], eval_y=kp[tune],
+                  callbacks=[lgb.early_stopping(100, verbose=False)])
+        kp_error[name] = np.abs(model.predict(X[valid]) - kp[valid].to_numpy())
+
     # Draw 60 random months again and again. If the difference changes sign
     # often, it may be only luck.
-    differences = []
+    differences, kp_differences = [], []
     for _ in range(REPEATS):
         pick = np.concatenate([rows_of_month[m] for m in rng.integers(0, 60, 60)])
         differences.append(average_precision_score(truth[pick], chance["without"][pick])
                            - average_precision_score(truth[pick], chance["with"][pick]))
+        kp_differences.append(kp_error["without"][pick].mean() - kp_error["with"][pick].mean())
     low, high = np.percentile(differences, [2.5, 97.5])
 
     rows.append({
@@ -62,7 +70,21 @@ for h in HORIZONS:
         "real_storm_share": truth.mean(),
     })
 
+    low, high = np.percentile(kp_differences, [2.5, 97.5])
+    kp_rows.append({
+        "hours_ahead": h,
+        "MAE_with": kp_error["with"].mean(),
+        "MAE_without": kp_error["without"].mean(),
+        "diff_low": low,
+        "diff_high": high,
+    })
+
 results = pd.DataFrame(rows).round(4)
 print("Storm models with and without F10.7, validation 2015-2019:")
 print(results.to_string(index=False))
 results.to_csv("report/tables/f107_comparison_validation.csv", index=False)
+
+kp_results = pd.DataFrame(kp_rows).round(4)
+print("\nKp models with and without F10.7, validation 2015-2019:")
+print(kp_results.to_string(index=False))
+kp_results.to_csv("report/tables/f107_comparison_kp_validation.csv", index=False)
