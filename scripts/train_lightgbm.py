@@ -56,8 +56,9 @@ def best_limit(true_storm, probability, name):
 kp_rows, storm_rows = [], []
 chances = table.loc[tune | valid, ["split", "kp_known"]].copy()
 for h in HORIZONS:
-    # Keep only the 27-day input that belongs to this forecast time
-    other = [f"kp_27d_before_{x}h" for x in HORIZONS if x != h]
+    # Keep only the 27-day input that belongs to this forecast time.
+    # F10.7 is left out: it did not help the storm models (compare_f107.py).
+    other = [f"kp_27d_before_{x}h" for x in HORIZONS if x != h] + ["f107_yesterday"]
     X = features.drop(columns=other)
     kp = table[f"kp_in_{h}h"]
     storm = table[f"storm_in_{h}h"]
