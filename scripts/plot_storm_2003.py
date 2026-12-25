@@ -19,7 +19,7 @@ axes[1].plot(storm.index, storm["density"], color="tab:green", marker=".")
 axes[1].set_ylabel("Density (per cm3)")
 
 axes[2].step(storm.index, storm["kp"], where="post", color="tab:red")
-axes[2].axhline(5, color="gray", linestyle="--")
+axes[2].axhline(4.5, color="gray", linestyle="--")
 axes[2].set_ylabel("Kp")
 axes[2].set_xlabel("Time (UTC)")
 

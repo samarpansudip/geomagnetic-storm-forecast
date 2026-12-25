@@ -12,7 +12,7 @@ year = train.index.year
 yearly = pd.DataFrame()
 yearly["f107"] = train["f107"].groupby(year).mean()
 yearly["speed"] = train["speed"].groupby(year).mean()
-yearly["storm_hours"] = (train["kp"] >= 5).groupby(year).sum()
+yearly["storm_hours"] = (train["kp"] >= 4.5).groupby(year).sum()
 
 print(yearly.round(1).to_string())
 
@@ -26,7 +26,7 @@ axes[1].plot(yearly.index, yearly["speed"], color="tab:blue", marker="o")
 axes[1].set_ylabel("Mean speed (km/s)")
 
 axes[2].bar(yearly.index, yearly["storm_hours"], color="tab:red")
-axes[2].set_ylabel("Storm hours (Kp >= 5)")
+axes[2].set_ylabel("Storm hours (Kp >= 5-)")
 axes[2].set_xlabel("Year")
 axes[2].set_xticks(range(1998, 2015, 2))
 

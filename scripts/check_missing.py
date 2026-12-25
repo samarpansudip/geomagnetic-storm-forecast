@@ -5,7 +5,7 @@ df = pd.read_csv("data/processed/omni_hourly.csv", index_col="time", parse_dates
 train = df.loc["1998":"2014"]
 
 # Mark storm hours and extreme storm hours
-storm = train["kp"] >= 5
+storm = train["kp"] >= 4.5
 extreme = train["kp"] >= 8
 
 # Percentage of missing density in each group

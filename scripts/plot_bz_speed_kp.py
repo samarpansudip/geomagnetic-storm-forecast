@@ -13,7 +13,7 @@ speed_labels = ["below 400", "400-500", "500-600", "600-700", "above 700"]
 
 bz_group = pd.cut(train["Bz"], bins=[-200, -10, -5, 0, 5, 200], labels=bz_labels)
 speed_group = pd.cut(train["speed"], bins=[0, 400, 500, 600, 700, 3000], labels=speed_labels)
-is_storm = train["kp"] >= 5
+is_storm = train["kp"] >= 4.5
 
 groups = is_storm.groupby([bz_group, speed_group], observed=False)
 storm_percent = groups.mean().unstack() * 100
@@ -38,7 +38,7 @@ ax.set_xticks(range(5), speed_labels)
 ax.set_yticks(range(5), bz_labels)
 ax.set_xlabel("Solar wind speed (km/s)")
 ax.set_ylabel("Bz (nT)")
-ax.set_title("Storm hours (Kp >= 5) by Bz and speed, 1998-2014")
+ax.set_title("Storm hours (Kp >= 5-) by Bz and speed, 1998-2014")
 fig.tight_layout()
 
 Path("report/figures").mkdir(parents=True, exist_ok=True)

@@ -93,7 +93,7 @@ def main() -> None:
     print("From", df.index.min(), "to", df.index.max())
     print("\nMissing values (%):")
     print((df.isna().mean() * 100).round(1).to_string())
-    print("\nHours with a storm (Kp >= 5):", int((df["kp"] >= 5).sum()))
+    print("\nHours with a storm (Kp >= 5-):", int((df["kp"] >= 4.5).sum()))
     print(df.head())
 
 
