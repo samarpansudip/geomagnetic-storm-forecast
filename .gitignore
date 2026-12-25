@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets - never upload these
+.env
+
+# Data files are too big for GitHub - the download script recreates them
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Notebooks and editors
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# LaTeX build files (keep the .tex and the final .pdf)
+report/*.aux
+report/*.log
+report/*.out
+report/*.synctex.gz
