@@ -1,0 +1,182 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+
+\title{Forecasting the Kp Index and Geomagnetic Storms\\3 to 24 Hours Ahead from Solar Wind Data}
+\author{Sudip Kumar Paudel\\MSc Data Science and Analytics, EPITA Paris}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Geomagnetic storms can damage satellites and disturb navigation, radio and power systems. This report tests how well the Kp index can be forecast 3, 6, 12 and 24 hours ahead from hourly OMNI solar wind data and past Kp values. LightGBM models were trained on 1998--2014, checked on 2015--2019, and scored once on the unseen years 2020--2025. On the test years, the mean absolute error of Kp was 0.69 at 3~h and 0.93 at 24~h. This is 17--20\% lower than persistence at all forecast times, and 11\% lower than climatology at 24~h, where climatology is the stronger baseline. For storms (Kp $\geq$ 5$-$), average precision at 3~h was 0.44, against 0.34 when only the last Kp is used. Storms that follow quiet conditions were much harder to forecast, and at 24~h the storm alarms were too often false to be useful. A case study of May 2024 shows the main limit: measurements near Earth cannot show a solar cloud that has not arrived yet.
+\end{abstract}
+
+\section{Introduction}
+A geomagnetic storm starts when energy from the solar wind enters the Earth's magnetosphere for several hours \cite{gonzalez1994}. The most important condition is a southward magnetic field in the solar wind (negative $B_z$). It is opposite to the Earth's field at the dayside boundary, so the field lines can reconnect. A faster wind brings in more energy. The product of speed and southward field is an electric field, and it is a simple measure of this energy input.
+
+The Kp index describes global geomagnetic activity in blocks of three hours, on a scale from 0 to 9 \cite{matzka2021}. Machine learning has been used to forecast Kp from solar wind data and past Kp values. Shprits et al.\ \cite{shprits2019} found that forecasts up to about half a day ahead depend mostly on the solar wind data, that these data help very little beyond two days, and that the forecasts are less accurate in disturbed conditions.
+
+This report asks two questions. First, how much better than simple baselines is a standard machine learning model at 3 to 24~h? Second, can it warn of a storm while conditions are still quiet? Storms are rare, so the evaluation uses a split by time, checks for data leakage, and scores that do not hide false alarms.
+
+\section{Data}
+The data are the hourly OMNI~2 values from the NASA Space Physics Data Facility \cite{king2005}, from 1998 to 2025 (245\,448 hours). They contain the solar wind magnetic field, speed, density and pressure near the Earth, the F10.7 solar radio flux, and Kp.
+
+\paragraph{Storm definition.} A storm is a three-hour block with Kp $\geq$ 5$-$ (level G1 or higher in the table of the British Geological Survey \cite{bgs}). In OMNI, 5$-$ is stored as 4.7. In the training years, 4.4\% of the blocks are storms.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{bz_speed_kp.png}
+\caption{Share of storm hours for different values of $B_z$ and solar wind speed in the training years. Both values are from the same hour as Kp, so the figure shows a relationship and not a forecast.}
+\label{fig:bzspeed}
+\end{figure}
+
+\paragraph{What the training years show.} Figure~\ref{fig:bzspeed} agrees with the physics. For $B_z$ between $-10$ and $-5$~nT, the share of storm hours rises from 10\% in slow wind (below 400~km/s) to 89\% in fast wind (above 700~km/s). The year with the most storm hours was 2003 (1\,356 hours), not 2001, the year with the highest mean F10.7. The mean wind speed was also highest in 2003 (543~km/s).
+
+\paragraph{Missing data.} In the training years, speed is missing in 0.1\% of the hours below storm level but in 14.7\% of the hours with Kp $\geq$ 8. For density the values are 3.2\% and 15.8\%. Of the 28 extreme hours without density, 24 belong to the storm of October 2003. $B_z$ has almost no gaps. Rows with gaps were kept, because removing them would remove some of the strongest storms. LightGBM accepts missing values.
+
+\section{Method}
+\paragraph{Forecast table.} One forecast is made at the start of each three-hour Kp block. ``$h$ hours ahead'' means the Kp block that starts $h$ hours later. For each forecast time there are two models: one forecasts the Kp value, and one gives the probability of a storm.
+
+\paragraph{Split by time.} The training years are 1998--2014. Inside them, the trees were fitted on 1998--2011, and 2012--2014 were used to choose the number of trees and the alarm limits. The years 2015--2019 were used for validation, and 2020--2025 for one final test. Forecasts whose 24~h target falls in the next period were removed. The models, limits and scoring script were fixed before the test years were opened.
+
+\paragraph{Inputs.} The inputs are the last values of the solar wind, their minimum or mean over the last 3, 6 and 24~h, the change in speed over 6~h, the product of speed and southward $B_z$, recent Kp values, Kp 27 days before the target (one solar rotation), the month and the hour. F10.7 of the previous day is used only in the Kp-value models. On the validation years it reduced their error by up to 3\%, but it gave no measurable gain in the storm models.
+
+\paragraph{No data leakage.} An hourly OMNI value is an average over the following hour, so all inputs are moved by one hour. OMNI also repeats each Kp value over its three-hour block, so only finished blocks are used. For 80 forecast times in 2003, a test replaces all data from the forecast time onwards with a false value and checks that no input changes.
+
+\paragraph{Models and baselines.} The models are gradient boosted trees (LightGBM \cite{ke2017}) with fixed settings, which were not tuned. The baselines are persistence (Kp stays at its last known value) and climatology (the mean Kp of the month in the training years).
+
+\paragraph{Scores.} The Kp value is scored with the mean absolute error (MAE). Storm alarms are scored with precision (the share of alarms that are right), recall (the share of storm blocks with an alarm) and the true skill statistic (TSS), which is recall minus the false alarm rate \cite{bloomfield2012}. TSS can be high even when most alarms are false, because quiet blocks are so common. For this reason it is always shown with precision. Average precision summarises all alarm limits; a random forecast scores about the storm share. The 95\% ranges come from 500 random draws of whole months, because hours in the same storm are not independent.
+
+\section{Results}
+\subsection{Kp value}
+LightGBM has a lower error than both baselines at every forecast time (Table~\ref{tab:kp}). Its error is also lower than that of persistence in each of the six test years. Compared with validation, the test error is 5--7\% higher.
+
+\begin{table}[ht]
+\centering
+\caption{Mean absolute error of Kp. The test range is the 95\% range for LightGBM.}
+\label{tab:kp}
+\begin{tabular}{rccccc}
+\toprule
+ & \multicolumn{4}{c}{Test 2020--2025} & Validation \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-6}
+Hours ahead & Persistence & Climatology & LightGBM & Range & LightGBM \\
+\midrule
+3  & 0.830 & 1.043 & \textbf{0.690} & 0.668--0.712 & 0.651 \\
+6  & 0.923 & 1.043 & \textbf{0.765} & 0.738--0.792 & 0.712 \\
+12 & 1.035 & 1.043 & \textbf{0.848} & 0.818--0.878 & 0.798 \\
+24 & 1.157 & 1.043 & \textbf{0.931} & 0.899--0.964 & 0.887 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Storm warnings}
+Over all test forecasts, the average precision of LightGBM is higher than that of the last Kp at every forecast time (Table~\ref{tab:ap}). At 24~h the two ranges overlap strongly, so the gain there is uncertain.
+
+\begin{table}[ht]
+\centering
+\caption{Average precision of the storm forecasts. ``Quiet'' means that the last known Kp was below storm level. Ranges are 95\% ranges on the test years.}
+\label{tab:ap}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{rlccccc}
+\toprule
+ & & \multicolumn{4}{c}{Test 2020--2025} & Validation \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-7}
+Hours ahead & Forecasts & Random & Last Kp & LightGBM & Range & LightGBM \\
+\midrule
+3  & all   & 0.036 & 0.338 & \textbf{0.444} & 0.370--0.506 & 0.478 \\
+6  & all   & 0.036 & 0.245 & \textbf{0.328} & 0.262--0.395 & 0.330 \\
+12 & all   & 0.036 & 0.145 & \textbf{0.199} & 0.148--0.256 & 0.195 \\
+24 & all   & 0.036 & 0.079 & \textbf{0.102} & 0.069--0.143 & 0.111 \\
+\midrule
+3  & quiet & 0.023 & 0.094 & \textbf{0.204} & 0.173--0.240 & 0.313 \\
+6  & quiet & 0.026 & 0.079 & \textbf{0.163} & 0.128--0.203 & 0.202 \\
+12 & quiet & 0.030 & 0.070 & \textbf{0.128} & 0.092--0.169 & 0.153 \\
+24 & quiet & 0.032 & 0.045 & \textbf{0.068} & 0.050--0.090 & 0.093 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+From quiet conditions the task is harder. At 3~h the score fell from 0.313 on validation to 0.204 on the test years, and the two 95\% ranges do not overlap. It is still about twice the score of the last Kp.
+
+Table~\ref{tab:alarms} shows the alarms for the limit with the best F1 score on 2012--2014. At 3~h, LightGBM catches 54\% of the storm blocks and 41\% of its alarms are right. At 12~h it catches more storm blocks than persistence, but with lower precision. At 24~h only 11\% of its alarms are right, which is less than for persistence.
+
+\begin{table}[ht]
+\centering
+\caption{Storm alarms on the test years (637 storm blocks in 17\,528 forecasts).}
+\label{tab:alarms}
+\begin{tabular}{rlcccc}
+\toprule
+Hours ahead & Model & Alarms & Precision & Recall & TSS \\
+\midrule
+3  & Persistence & 637   & 0.400 & 0.400 & 0.378 \\
+   & LightGBM    & 833   & 0.413 & 0.540 & 0.511 \\
+6  & Persistence & 637   & 0.322 & 0.322 & 0.296 \\
+   & LightGBM    & 547   & 0.397 & 0.341 & 0.321 \\
+12 & Persistence & 637   & 0.215 & 0.215 & 0.185 \\
+   & LightGBM    & 1\,566 & 0.187 & 0.460 & 0.385 \\
+24 & Persistence & 637   & 0.143 & 0.143 & 0.111 \\
+   & LightGBM    & 1\,630 & 0.111 & 0.284 & 0.198 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What the storm models use}
+Figure~\ref{fig:shap} shows SHAP values \cite{lundberg2017} on the validation years, added up for groups of similar inputs. SHAP shows what a model uses, not what causes storms. At 3~h, recent Kp is the largest group (36\%), followed by the magnetic field (29\%). At longer times recent Kp becomes less important. The share of Kp 27 days before the target rises from 2\% at 3~h to 18\% at 24~h. This fits the solar rotation: the same region of fast wind can return after about 27 days. When all $B_z$ inputs are taken together, a strong southward field raises the forecast storm chance, as expected.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{shap_groups.png}
+\caption{Share of each group of inputs in the storm models (mean absolute SHAP value, validation years). The magnetic field group contains total $B$, $B_y$ and $B_z$.}
+\label{fig:shap}
+\end{figure}
+
+\subsection{Case study: May 2024}
+The storm of May 2024 was chosen because it is famous, so it is an illustration and not a score. It began in the block 15:00--18:00~UTC on 10~May, when Kp rose to 7.7 (Figure~\ref{fig:may}). Neither the 3~h nor the 24~h model gave an alarm before this. At 12:00 the wind was still calm (about 420~km/s), and the forecast chance of a storm at 15:00 was close to zero. The first alarm of the 3~h model was made at 18:00, at the same time as persistence. The highest 3~h forecast was 6.6, while the real Kp reached 9.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{storm_2024.png}
+\caption{Forecasts during the storm of May 2024. Each forecast is drawn at the time it is made \emph{for}. Dotted lines are the alarm limits.}
+\label{fig:may}
+\end{figure}
+
+\section{Discussion}
+The physics explains the main pattern in the results. OMNI describes the solar wind near the Earth. It shows what is arriving now, but not what will arrive tomorrow. Forecasts for the next hours can use the present wind and the present state of the magnetosphere. For 24~h, the model must rely more on slower information, such as the 27-day rotation. A solar cloud on its way to the Earth is invisible to it, as in May 2024. Images of the Sun and measurements of coronal mass ejections would be needed to see it earlier.
+
+The study has several limits.
+\begin{itemize}
+\item The reason for the lower score from quiet conditions on the test years was not tested. The solar cycle phase is different, but this is only a possible explanation.
+\item Kp is assumed to be known as soon as its block ends. OMNI data are also cleaned after the event. A real-time system would have delays and more gaps, so its scores would probably be lower.
+\item Extreme storms are rare in the training years, and the models forecast the peak of May 2024 too low.
+\item ``Quiet'' only means that the last Kp block was below storm level. It can also be a short pause inside a longer storm.
+\end{itemize}
+
+\section{Conclusion}
+With solar wind data, past Kp values and F10.7, a simple LightGBM model forecasts Kp better than persistence and climatology from 3 to 24~h ahead. Its storm warnings are most useful at 3 to 6~h. Warnings from quiet conditions remain weak, and at 24~h they are not reliable enough to use. The next step would be to add observations of the Sun, and to test the model with real-time data.
+
+\section*{Code, data and use of AI}
+The code and result tables are at \href{https://github.com/samarpansudip/geomagnetic-storm-forecast}{github.com/samarpansudip/geomagnetic-storm-forecast}. The OMNI data were obtained from the NASA/GSFC Space Physics Data Facility's OMNIWeb service. An AI assistant (Claude, Anthropic) helped to write and check the code and to draft this report.
+
+\begin{thebibliography}{9}
+\bibitem{gonzalez1994} W.~D. Gonzalez et al., ``What is a geomagnetic storm?'', \emph{Journal of Geophysical Research}, 99(A4), 1994. \href{https://doi.org/10.1029/93JA02867}{doi:10.1029/93JA02867}
+\bibitem{matzka2021} J.~Matzka, C.~Stolle, Y.~Yamazaki, O.~Bronkalla and A.~Morschhauser, ``The geomagnetic Kp index and derived indices of geomagnetic activity'', \emph{Space Weather}, 19(5), 2021. \href{https://doi.org/10.1029/2020SW002641}{doi:10.1029/2020SW002641}
+\bibitem{shprits2019} Y.~Y. Shprits, R.~Vasile and I.~S. Zhelavskaya, ``Nowcasting and predicting the Kp index using historical values and real-time observations'', \emph{Space Weather}, 17(8), 1219--1229, 2019. \href{https://doi.org/10.1029/2018SW002141}{doi:10.1029/2018SW002141}
+\bibitem{king2005} J.~H. King and N.~E. Papitashvili, ``Solar wind spatial scales in and comparisons of hourly Wind and ACE plasma and magnetic field data'', \emph{Journal of Geophysical Research}, 110, 2005. \href{https://doi.org/10.1029/2004JA010649}{doi:10.1029/2004JA010649}
+\bibitem{bgs} British Geological Survey, ``Geomagnetic activity levels''. \url{https://geomag.bgs.ac.uk/education/activitylevels.html}
+\bibitem{ke2017} G.~Ke et al., ``LightGBM: a highly efficient gradient boosting decision tree'', \emph{Advances in Neural Information Processing Systems}, 30, 2017.
+\bibitem{bloomfield2012} D.~S. Bloomfield, P.~A. Higgins, R.~T.~J. McAteer and P.~T. Gallagher, ``Toward reliable benchmarking of solar flare forecasting methods'', \emph{Astrophysical Journal Letters}, 747, L41, 2012. \href{https://arxiv.org/abs/1202.5995}{arXiv:1202.5995}
+\bibitem{lundberg2017} S.~M. Lundberg and S.-I. Lee, ``A unified approach to interpreting model predictions'', \emph{Advances in Neural Information Processing Systems}, 30, 2017.
+\end{thebibliography}
+
+\end{document}
