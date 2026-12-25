@@ -23,7 +23,7 @@ This project continues my BSc Physics final-year project (Tribhuvan University, 
 | 3 | Baselines: persistence and climatology | done |
 | 4 | Models: LightGBM for Kp 3 to 24 hours ahead, and storm / no storm | done |
 | 5 | Rare-event evaluation (precision, recall, TSS) and explanation (SHAP, physics check) | done |
-| 6 | Short research report in LaTeX, final results | draft written |
+| 6 | Short research report in LaTeX, final results | done |
 
 ## Results
 
@@ -40,6 +40,8 @@ Mean absolute error of Kp on the test years 2020-2025 (lower is better):
 - **Limits:** the storm warnings are weak from quiet conditions and not useful 24 hours ahead. The models gave no alarm before the May 2024 storm began.
 
 The models were trained on 1998-2014 and checked on 2015-2019. The test years were scored once, with frozen models.
+
+The full report (LaTeX source): [report/report.tex](report/report.tex)
 
 ![Share of storm hours by Bz and wind speed](report/figures/bz_speed_kp.png)
 
