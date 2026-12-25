@@ -132,7 +132,7 @@ Hours ahead & Model & Alarms & Precision & Recall & TSS \\
 \end{table}
 
 \subsection{What the storm models use}
-Figure~\ref{fig:shap} shows SHAP values \cite{lundberg2017} on the validation years, added up for groups of similar inputs. SHAP shows what a model uses, not what causes storms. At 3~h, recent Kp is the largest group (36\%), followed by the magnetic field (29\%). At longer times recent Kp becomes less important. The share of Kp 27 days before the target rises from 2\% at 3~h to 18\% at 24~h. This fits the solar rotation: the same region of fast wind can return after about 27 days. When all $B_z$ inputs are taken together, a strong southward field raises the forecast storm chance, as expected.
+Figure~\ref{fig:shap} shows SHAP values \cite{lundberg2017} on the validation years, added up for groups of similar inputs. SHAP shows what a model uses, not what causes storms. At 3~h, recent Kp is the largest group (36\%), followed by the magnetic field (29\%). At longer times recent Kp becomes less important. The share of Kp 27 days before the target rises from 2\% at 3~h to 18\% at 24~h. This fits the solar rotation: the same region of fast wind can return after about 27 days. When all $B_z$ inputs at 3~h are added together (including speed times southward $B_z$), a strong southward field raises the forecast storm chance, as expected. If the lowest $B_z$ of the last 3~h was below $-10$~nT (110 forecasts), their total SHAP value was $+0.86$ on average. In these cases the mean forecast chance was 53\%, and 58\% of the blocks were storms.
 
 \begin{figure}[t]
 \centering

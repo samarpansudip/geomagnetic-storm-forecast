@@ -78,3 +78,21 @@ axes[0].set_ylabel("SHAP value (3 h ahead)")
 fig.tight_layout()
 fig.savefig("report/figures/shap_physics.png", dpi=150)
 print("\nSaved report/figures/shap_groups.png and shap_physics.png")
+
+# All Bz inputs together, 3 h ahead. SHAP splits the effect of Bz between many
+# similar inputs, so one input alone can mislead.
+bz_inputs = [c for c in shap_3h.columns if c.startswith(("Bz", "vbs"))]
+table = pd.read_csv("data/processed/forecast_table.csv", index_col="time", parse_dates=True)
+model = lgb.Booster(model_file="models/storm_3h.txt")
+check = pd.DataFrame({
+    "bz_shap": shap_3h[bz_inputs].sum(axis=1),
+    "mean_chance_%": model.predict(valid[model.feature_name()]) * 100,
+    "real_storms_%": table["storm_in_3h"].reindex(valid.index) * 100.0,
+})
+bz_group = pd.cut(valid["Bz_min_3h"], bins=[-200, -10, -5, -2, 0, 3, 200],
+                  labels=["below -10", "-10 to -5", "-5 to -2", "-2 to 0", "0 to 3", "above 3"])
+bz_table = check.groupby(bz_group, observed=False).mean()
+bz_table["forecasts"] = check.groupby(bz_group, observed=False).size()
+print("\nAll Bz inputs together, by the lowest Bz of the last 3 h (nT):")
+print(bz_table.round(2).to_string())
+bz_table.round(3).to_csv("report/tables/shap_bz_validation.csv")
