@@ -1,0 +1,13 @@
+hours_ahead,model,storms,alarms,precision,recall,F1,TSS
+3,persistence,511,511,0.378,0.378,0.378,0.355
+3,LightGBM (best F1),511,537,0.467,0.491,0.479,0.471
+3,LightGBM (best TSS),511,2760,0.167,0.9,0.281,0.737
+6,persistence,511,511,0.313,0.313,0.313,0.288
+6,LightGBM (best F1),511,358,0.436,0.305,0.359,0.291
+6,LightGBM (best TSS),511,4674,0.099,0.904,0.178,0.605
+12,persistence,511,511,0.205,0.205,0.205,0.177
+12,LightGBM (best F1),511,985,0.211,0.407,0.278,0.352
+12,LightGBM (best TSS),511,4794,0.086,0.808,0.156,0.497
+24,persistence,511,511,0.121,0.121,0.121,0.089
+24,LightGBM (best F1),511,980,0.14,0.268,0.184,0.208
+24,LightGBM (best TSS),511,6963,0.056,0.759,0.104,0.293
