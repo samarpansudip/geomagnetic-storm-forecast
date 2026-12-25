@@ -1,0 +1,17 @@
+hours_ahead,forecasts,model,avg_precision,range,storm_share
+3,all,last Kp,0.338,0.260 to 0.407,0.036
+3,all,LightGBM,0.444,0.370 to 0.506,0.036
+3,quiet now,last Kp,0.094,0.078 to 0.115,0.023
+3,quiet now,LightGBM,0.204,0.173 to 0.240,0.023
+6,all,last Kp,0.245,0.181 to 0.306,0.036
+6,all,LightGBM,0.328,0.262 to 0.395,0.036
+6,quiet now,last Kp,0.079,0.066 to 0.094,0.026
+6,quiet now,LightGBM,0.163,0.128 to 0.203,0.026
+12,all,last Kp,0.145,0.104 to 0.187,0.036
+12,all,LightGBM,0.199,0.148 to 0.256,0.036
+12,quiet now,last Kp,0.07,0.054 to 0.088,0.03
+12,quiet now,LightGBM,0.128,0.092 to 0.169,0.03
+24,all,last Kp,0.079,0.050 to 0.112,0.036
+24,all,LightGBM,0.102,0.069 to 0.143,0.036
+24,quiet now,last Kp,0.045,0.034 to 0.057,0.032
+24,quiet now,LightGBM,0.068,0.050 to 0.090,0.032
