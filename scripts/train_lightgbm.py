@@ -54,6 +54,7 @@ def best_limit(true_storm, probability, name):
 
 
 kp_rows, storm_rows = [], []
+chances = table.loc[tune | valid, ["split", "kp_known"]].copy()
 for h in HORIZONS:
     # Keep only the 27-day input that belongs to this forecast time
     other = [f"kp_27d_before_{x}h" for x in HORIZONS if x != h]
@@ -81,6 +82,11 @@ for h in HORIZONS:
     chance_tune = model.predict_proba(X[tune])[:, 1]
     chance_valid = model.predict_proba(X[valid])[:, 1]
 
+    # Save the storm chances, so other scripts can score them in new ways
+    chances.loc[tune, f"chance_{h}h"] = chance_tune
+    chances.loc[valid, f"chance_{h}h"] = chance_valid
+    chances[f"storm_{h}h"] = storm[tune | valid]
+
     persistence = table.loc[valid, "kp_known"] >= 4.5
     storm_rows.append({"hours_ahead": h, "model": "persistence", "limit": np.nan,
                        **storm_scores(storm[valid], persistence)})
@@ -99,3 +105,4 @@ print(storm_results.to_string(index=False))
 Path("report/tables").mkdir(parents=True, exist_ok=True)
 kp_results.to_csv("report/tables/lightgbm_kp_validation.csv", index=False)
 storm_results.to_csv("report/tables/lightgbm_storm_validation.csv", index=False)
+chances.to_csv("data/processed/storm_chances.csv")
