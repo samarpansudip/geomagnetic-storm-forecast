@@ -27,7 +27,7 @@ Predict geomagnetic storms (Kp index, 3 to 24 hours ahead) from NASA OMNI hourly
 
 ## Session 1: data and exploration
 
-- Density is missing mostly during the Halloween storms of October 2003, probably because strong particles from the Sun disturbed the instrument. I should not delete these rows, because the model would lose part of the rare extreme storms.
+- In extreme storm hours (Kp >= 8), density is missing mostly during the Halloween storms of October 2003, probably because strong particles from the Sun disturbed the instrument. I should not delete these rows, because the model would lose part of the rare extreme storms.
 - When Bz points south, storms become more common as the wind gets faster. For Bz between -10 and -5 nT, storms happen in 89% of hours above 700 km/s. Since E = -V x Bz, faster wind brings in more energy.
 - The year with the most storm hours was 2003, not 2001, the year of highest solar activity. The wind was much faster in 2003. After solar maximum, large coronal holes often send fast wind towards Earth, and the October 2003 eruptions added more storms.
 
