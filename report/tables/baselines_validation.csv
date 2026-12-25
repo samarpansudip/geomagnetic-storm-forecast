@@ -1,0 +1,9 @@
+hours_ahead,model,MAE,RMSE,accuracy,precision,recall,TSS
+3,persistence,0.808,1.065,0.956,0.378,0.378,0.355
+3,climatology,1.059,1.293,0.965,,0.0,0.0
+6,persistence,0.887,1.173,0.952,0.313,0.313,0.288
+6,climatology,1.059,1.293,0.965,,0.0,0.0
+12,persistence,0.999,1.325,0.944,0.205,0.205,0.177
+12,climatology,1.059,1.293,0.965,,0.0,0.0
+24,persistence,1.116,1.491,0.938,0.121,0.121,0.089
+24,climatology,1.059,1.294,0.965,,0.0,0.0
