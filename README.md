@@ -41,8 +41,7 @@ Mean absolute error of Kp on the test years 2020-2025 (lower is better):
 
 The models were trained on 1998-2014 and checked on 2015-2019. The test years were scored once, with frozen models.
 
-The full report (LaTeX source): [report/report.tex](report/report.tex)
-
+The full report: [PDF](report/report.pdf), [LaTeX source](report/report.tex)
 ![Share of storm hours by Bz and wind speed](report/figures/bz_speed_kp.png)
 
 *Training years: storms are most common when Bz points south (negative) and the wind is fast.*
